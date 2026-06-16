@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Ti - Nuestra Galaxia</title>
+    <style>
+        :root {
+            --letter-love: 100%;
+            --letter: radial-gradient(circle, rgba(255, 20, 147, 0.2) 0%, rgba(0,0,0,1) 70%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            overflow: hidden;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .Para_Ti {
+            position: absolute;
+            width: 100%;
+            height: var(--letter-love);
+            background: var(--letter);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+        }
+
+        .bokeh-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 15% 25%, rgba(255, 0, 127, 0.35) 0%, transparent 45%),
+                radial-gradient(circle at 85% 75%, rgba(255, 20, 147, 0.3) 0%, transparent 45%),
+                radial-gradient(circle at 50% 15%, rgba(255, 105, 180, 0.2) 0%, transparent 50%);
+            filter: blur(40px);
+            z-index: 1;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+        }
+
+        .elements-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .floating-text {
+            position: absolute;
+            color: #ffffff;
+            font-family: 'Arial Black', sans-serif;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 20px rgba(255, 20, 147, 1);
+            animation: floatAnimation var(--duration) ease-in-out infinite alternate;
+            text-align: center;
+        }
+
+        .floating-card {
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            border-radius: 6px;
+            padding: 3px;
+            box-shadow: 0 0 20px rgba(255, 20, 147, 0.65), inset 0 0 10px rgba(255, 255, 255, 0.2);
+            animation: floatAnimation var(--duration) ease-in-out infinite alternate;
+        }
+
+        .floating-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 3px;
+        }
+
+        @keyframes floatAnimation {
+            0% { transform: translateY(0px) scale(1) rotate(0deg); }
+            100% { transform: translateY(-14px) scale(1.04) rotate(3deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bokeh-bg"></div>
+    <div class="Para_Ti">
+        <canvas id="galaxyCanvas"></canvas>
+        <div class="elements-container" id="elements"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('galaxyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        const particles = [];
+        const particleCount = 650; 
+
+        function getHeartPoint(t) {
+            return {
+                x: 16 * Math.pow(Math.sin(t), 3),
+                y: -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t))
+            };
+        }
+
+        class Particle {
+            constructor() {
+                this.t = Math.random() * Math.PI * 2;
+                const basePoint = getHeartPoint(this.t);
+                const scale = Math.min(canvas.width, canvas.height) / 38;
+                
+                this.mx = canvas.width / 2;
+                this.my = canvas.height / 2;
+                
+                this.x = this.mx + basePoint.x * scale + (Math.random() - 0.5) * 35;
+                this.y = this.my + basePoint.y * scale + (Math.random() - 0.5) * 35;
+                
+                this.size = Math.random() * 2.8 + 0.6;
+                this.alpha = Math.random() * 0.85 + 0.15;
+                this.speed = Math.random() * 0.008 + 0.004;
+                
+                const colors = ['#ffffff', '#ff007f', '#ff69b4', '#ff1493', '#fff0f5'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.t += this.speed;
+                const point = getHeartPoint(this.t);
+                const scale = Math.min(canvas.width, canvas.height) / 38;
+                
+                const targetX = this.mx + point.x * scale + Math.sin(this.t * 3) * 6;
+                const targetY = this.my + point.y * scale + Math.cos(this.t * 3) * 6;
+                
+                this.x += (targetX - this.x) * 0.04;
+                this.y += (targetY - this.y) * 0.04;
+            }
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        const texts = ['TE AMO', 'AMOR DE MI VIDA', 'I LOVE YOU', 'ME ENCANTAS', 'MY LOVE', 'AMO', '❤️'];
+        
+        // AQUÍ ESTÁN TUS 9 FOTOS EXACTAS CON SUS NOMBRES REALES (.jpg)
+        const images = [
+            '0b32ca6b-c06c-4039-9864-79667d8ecade.jpg',
+            '2ca75a53-36db-48b5-b9f8-57b89b70025e.jpg',
+            '407f3441-4935-47e6-bb17-3efaed8401e9.jpg',
+            '09707d0a-5ddd-4531-b915-8245bdd2be9b.jpg',
+            'a70c2d40-4b91-4a19-b1f1-478a36b9e092.jpg',
+            'd79c3114-6c67-46a3-96e2-67cdc30da3a0.jpg',
+            'd486f6c3-228b-4d61-a6d4-8d29536b6efa.jpg',
+            'e0a5c8b7-bc30-4a43-97b9-9ec0a6a3904f.jpg',
+            'e8732536-f0b0-486b-9000-2361bd8a14d2.jpg'
+        ];
+
+        const container = document.getElementById('elements');
+
+        function generatePerimeter() {
+            container.innerHTML = '';
+            const isMobile = window.innerWidth < 768;
+            const radius = Math.min(window.innerWidth, window.innerHeight) * (isMobile ? 0.36 : 0.33);
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            const combined = [
+                ...texts.map(t => ({ type: 'text', content: t })),
+                ...images.map(img => ({ type: 'img', content: img }))
+            ].sort(() => Math.random() - 0.5);
+
+            combined.forEach((item, index) => {
+                const angle = (index / combined.length) * Math.PI * 2 + Math.random() * 0.15;
+                const dist = radius + (Math.random() * 60 - 30);
+                
+                const x = centerX + Math.cos(angle) * dist;
+                const y = centerY + Math.sin(angle) * dist;
+
+                if (item.type === 'text') {
+                    const span = document.createElement('span');
+                    span.className = 'floating-text';
+                    span.innerText = item.content;
+                    span.style.left = `${x - 50}px`;
+                    span.style.top = `${y - 10}px`;
+                    span.style.setProperty('--duration', `${Math.random() * 2 + 2.2}s`);
+                    container.appendChild(span);
+                } else {
+                    const card = document.createElement('div');
+                    card.className = 'floating-card';
+                    card.style.left = `${x - 37}px`;
+                    card.style.top = `${y - 37}px`;
+                    card.style.setProperty('--duration', `${Math.random() * 2 + 2.6}s`);
+                    
+                    const img = document.createElement('img');
+                    img.src = item.content;
+                    
+                    card.appendChild(img);
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        generatePerimeter();
+        window.addEventListener('resize', generatePerimeter);
+    </script>
+</body>
+</html>
